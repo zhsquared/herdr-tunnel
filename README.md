@@ -15,7 +15,7 @@ A **Tunnel** button for the [Herdr](https://herdr.dev) app's tab strip. It keeps
 
 - Linux with NetworkManager and a WireGuard connection in it, with `autoconnect` off.
 - The machine added to herdr-core: `hc machine add <ssh target> --name <name>`.
-- The Herdr app's copy of its tab strip, `my-sheet-tabs`, which the Tasks tab's install makes ([todo-app](https://github.com/zhsquared/todo-app), `npm run install-herdr`).
+- The Herdr app's copy of its tab strip, `my-sheet-tabs`, which the Tasks tab's install makes ([herdr-todo](https://github.com/zhsquared/herdr-todo), `npm run install-herdr`).
 - `script`, from util-linux.
 
 ## Install
@@ -62,4 +62,4 @@ rm ~/.local/bin/herdr-tunnel
 rm -r ~/.config/herdr-tunnel
 ```
 
-Then remove the tab strip's edits, or re-make it: `rm -r ~/.config/herdr-app/mods/my-sheet-tabs`, then todo-app's `npm run install-herdr`.
+Then remove the tab strip's edits, or re-make it: `rm -r ~/.config/herdr-app/mods/my-sheet-tabs`, then herdr-todo's `npm run install-herdr`.

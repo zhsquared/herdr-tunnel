@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""A WireGuard connection (NetworkManager) for Herdr: up while you work in a space on another machine.
+
+  herdr-tunnel status   the settings and whether the connection is up, as JSON
+  herdr-tunnel up       bring the connection up, then reconnect Herdr to the machine at once
+  herdr-tunnel down     bring the connection down
+
+Settings: ~/.config/herdr-tunnel/config.json, {"connection": "<NetworkManager connection>", "machine": "<hc machine>"}.
+"""
+import json
+import os
+import shlex
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "herdr-tunnel" / "config.json"
+
+
+def program(name):
+    """On the PATH, else in ~/.local/bin: the Herdr app may start programs without it on the PATH."""
+    return shutil.which(name) or str(Path.home() / ".local" / "bin" / name)
+
+
+def settings():
+    try:
+        s = json.loads(CONFIG.read_text(encoding="utf-8"))
+        return {"connection": s["connection"], "machine": s["machine"]}
+    except (OSError, ValueError, KeyError):
+        sys.exit(f"no settings in {CONFIG}: see herdr-tunnel's README")
+
+
+def is_up(connection):
+    active = subprocess.run(["nmcli", "-t", "-f", "NAME", "connection", "show", "--active"],
+                            capture_output=True, text=True).stdout.splitlines()
+    return connection in active
+
+
+def machine_state(machine):
+    try:
+        listed = subprocess.run([program("hc"), "machine", "ls", "--json"], capture_output=True, text=True, timeout=10)
+        machines = json.loads(listed.stdout).get("machines", [])
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return None
+    return next((m.get("state") for m in machines if m.get("name") == machine), None)
+
+
+def reconnect(machine):
+    # hc retries an unreachable machine only every few minutes. "hc machine login" reconnects at
+    # once, but only in a terminal, which script gives it.
+    if machine_state(machine) == "connected":
+        return
+    try:
+        subprocess.run(["script", "-qec", f"{shlex.quote(program('hc'))} machine login {shlex.quote(machine)}", "/dev/null"],
+                       capture_output=True, timeout=45)
+    except subprocess.TimeoutExpired:
+        pass  # hc keeps retrying by itself
+
+
+def main():
+    command = sys.argv[1] if len(sys.argv) > 1 else ""
+    s = settings()
+    if command == "up":
+        if not is_up(s["connection"]):
+            subprocess.run(["nmcli", "connection", "up", s["connection"]], capture_output=True, timeout=30)
+        reconnect(s["machine"])
+    elif command == "down":
+        if is_up(s["connection"]):
+            subprocess.run(["nmcli", "connection", "down", s["connection"]], capture_output=True, timeout=30)
+    elif command != "status":
+        sys.exit(__doc__.strip())
+    print(json.dumps({**s, "up": is_up(s["connection"])}))
+
+
+if __name__ == "__main__":
+    main()

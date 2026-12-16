@@ -63,3 +63,7 @@ rm -r ~/.config/herdr-tunnel
 ```
 
 Then remove the tab strip's edits, or re-make it: `rm -r ~/.config/herdr-app/mods/my-sheet-tabs`, then herdr-todo's `npm run install-herdr`.
+
+## License
+
+MIT
